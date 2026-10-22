@@ -1,9 +1,13 @@
-FROM node:20.1.0-alpine3.16
+FROM node:24.22.1-alpine AS build
 
-WORKDIR /takemura-lab/frontend
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
 
-COPY . /takemura-lab/frontend
-
-RUN npm install
-
-CMD ["npm", "start"]
+FROM nginx:stable-alpine
+COPY --from=build /app/dist /usr/share/nginx/html
+ENV NGINX_ENVSUBST_FILTER="^(BACKEND_URL|API_KEY)$"
+COPY nginx.conf /etc/nginx/templates/default.conf.template
+EXPOSE 8080

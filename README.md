@@ -1,70 +1,38 @@
-# Getting Started with Create React App
+# LabLink
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+武村研究室向けの管理 Web アプリです。React と Vite でビルドし、Netlify にデプロイします。
 
-## Available Scripts
+## Requirements
 
-In the project directory, you can run:
+- Node.js 24.22.1
+- npm 11
 
-### `npm start`
+`.node-version` に、2026-10-21 の Node.js セキュリティリリースを固定しています。
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+## Local development
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+```sh
+cp .env.example .env.local
+npm install
+npm run dev
+```
 
-### `npm test`
+ローカル開発では Vite が `/api` を `REACT_APP_BASE_URL` に転送し、`REACT_APP_API_KEY` をサーバー側で付加します。これらの値をクライアントコードから参照しないでください。
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+## Production
 
-### `npm run build`
+Netlify は `netlify.toml` に従って `dist` を公開し、`/api/*` を Netlify Function 経由でバックエンドへ転送します。次の環境変数を Netlify に設定してください。
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+- `REACT_APP_BASE_URL`: バックエンド API の URL
+- `REACT_APP_API_KEY`: バックエンド API キー
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+API キーはブラウザ用バンドルには含まれません。Netlify では `REACT_APP_API_KEY` を secret として扱い、漏えい履歴がある場合はバックエンド側でローテーションしてください。
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+Docker で実行する場合は、コンテナ起動時に `BACKEND_URL` と `API_KEY` を環境変数として渡します。
 
-### `npm run eject`
+## Verification
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
-
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
-
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+```sh
+npm run build
+npm audit
+```
