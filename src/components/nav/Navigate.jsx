@@ -1,232 +1,162 @@
 import React from 'react';
-import './../../css/sb-admin-2.css';
-import './../../css/sb-admin-2.min.css';
-import './../../vendor/fontawesome-free/css/all.min.css';
-import './../dashboard/css/Dashboardview.css';
 import { Link, useNavigate } from "react-router-dom";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faGitlab } from '@fortawesome/free-brands-svg-icons';
-import { GiDinosaurRex } from "react-icons/gi";
-import { SiNotion } from "react-icons/si";
+import { LayoutGroup, motion } from "motion/react";
+import {
+    LuHouse,
+    LuPackage,
+    LuPresentation,
+    LuLogOut,
+    LuWrench,
+    LuChevronsLeft,
+    LuLayoutDashboard,
+    LuX,
+} from "react-icons/lu";
 
-const Navigate = ({ setisHomeValues, showNavigateValues, setshowNavigateValues, user_id, isAdmin, setisAdminView, setisplayground }) => {
+// ダッシュボード内の画面一覧（ナビゲーションの並び順＝スライド方向）
+export const VIEWS = {
+    home: { label: "ホーム", icon: LuHouse },
+    equipment: { label: "備品管理", icon: LuPackage },
+    admin: { label: "管理者ページ", icon: LuWrench },
+};
+export const VIEW_ORDER = ["home", "equipment", "admin"];
 
-    // この関数が呼び出されるとホーム画面が呼び出される
-    const trueHome = () => {
-        // データの取得
-        setisHomeValues(true);
-        setisAdminView(false);
-        setisplayground(false);
-        hideNavigate();
-    };
-
-    // この関数が呼び出されると備品管理画面が表示される
-    const falseHome = () => {
-        setisHomeValues(false);
-        setisAdminView(false);
-        setisplayground(false);
-        hideNavigate();
-    };
-
-    // この関数が呼び出されると管理者画面が呼び出される
-    const trueisAdminview = () => {
-        setisHomeValues(false);
-        setisAdminView(true);
-        setisplayground(false);
-        hideNavigate();
-    };
-
-    // この関数が呼び出されるとゲームの画面が呼び出される
-    const showplayground = () => {
-        setisHomeValues(false);
-        setisAdminView(false);
-        setisplayground(true);
-        hideNavigate();
-    }
-
-    // ナビゲーションバーを隠すための関数
-    const hideNavigate = () => {
-        setshowNavigateValues(false);
-    };
-
+// ログアウトのために利用される関数
+const useLogout = () => {
     const navigate = useNavigate();
-
-    // ログアウトのために利用される関数
-    const movepage = () => {
+    return () => {
         localStorage.removeItem('T-lab_username');
         localStorage.removeItem('T-lab_userid');
         localStorage.removeItem('T-Lab_token')
         localStorage.removeItem('T-Lab_roomname')
         navigate('/login')
     };
+};
 
-    if (showNavigateValues === true) {
-        if (isAdmin === false) {
-            return (
-                <>
-                    {/* <!-- Sidebar --> */}
-                    <ul className="navbar-nav bg-gradient-primary sidebar sidebar-dark accordion sidebar-scroll-area" id="accordionSidebar">
+const SideLink = ({ icon: Icon, label, active, onClick, to, danger }) => {
+    const className = `side-link ${active ? "is-active" : ""} ${danger ? "side-link--danger" : ""}`;
+    const inner = (
+        <>
+            {active && (
+                <motion.span
+                    layoutId="side-pill"
+                    className="side-link__pill"
+                    transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                />
+            )}
+            <span className="side-link__icon"><Icon /></span>
+            <span className="side-link__label">{label}</span>
+        </>
+    );
+    return (
+        <motion.div whileTap={{ scale: 0.96 }}>
+            {to ? (
+                <Link className={className} to={to} title={label}>{inner}</Link>
+            ) : (
+                <button type="button" className={className} onClick={onClick} title={label}>{inner}</button>
+            )}
+        </motion.div>
+    );
+};
 
-                        {/* <!-- Sidebar - Brand --> */}
-                        <a className="sidebar-brand d-flex align-items-center justify-content-center" href="#">
-                            <div className="sidebar-brand-icon">
-                                <img src="/img/takemura-lab-logo_.png" alt="武村研究室のロゴ(logo of takemura lab)" style={{ maxHeight: '40%', maxWidth: '40%' }} />
-                            </div>
-                            <div className="sidebar-brand-text mx-3">LabLink</div>
-                        </a>
+// サイドバー（PC では常時表示、スマホではドロワーとして表示）
+const Navigate = ({ view, onChange, isAdmin, onToggleCollapse, onClose, group, className = "" }) => {
+    const logout = useLogout();
 
-                        {/* <!-- Divider --> */}
-                        <hr className="sidebar-divider my-0" />
+    return (
+        <LayoutGroup id={group}>
+            <nav className={`sidebar ${className}`} aria-label="ダッシュボードメニュー">
+                {onClose && (
+                    <button type="button" className="drawer__close" onClick={onClose} aria-label="メニューを閉じる">
+                        <LuX />
+                    </button>
+                )}
 
-                        {/* <!-- Nav Item - Dashboard --> */}
-                        <li className="nav-item active">
-                            <a className="nav-link">
-                                <i className="fas fa-fw fa-tachometer-alt"></i>
-                                <span>Dashboard</span></a>
-                        </li>
+                {/* Sidebar - Brand */}
+                <div className="sidebar__brand">
+                    <div className="sidebar__logo">
+                        <img src="/img/takemura-lab-logo_.png" alt="武村研究室のロゴ(logo of takemura lab)" />
+                    </div>
+                    <div className="sidebar__brand-text">LabLink</div>
+                </div>
 
-                        {/* ホーム画面を呼び出すか備品管理画面を呼び出すかの管理を行うタブバー */}
-                        <div className="font-japanese">
-                            {/* <!-- Divider --> */}
-                            <hr className="sidebar-divider" />
+                <div className="sidebar__badge" title="Dashboard">
+                    <LuLayoutDashboard />
+                    <span>Dashboard</span>
+                </div>
 
-                            {/* <!-- Heading --> */}
-                            <div className="sidebar-heading">
-                                Basic Menu
-                            </div>
-                            <li className="nav-item">
-                                <a className="nav-link" onClick={trueHome}>
-                                    <i className="fas fa-fw fa-home"></i>
-                                    <span>ホーム</span></a>
-                            </li>
-                            <li className="nav-item">
-                                <a className="nav-link" onClick={falseHome}>
-                                    <i className="fas fa-fw fa-list"></i>
-                                    <span>備品管理</span></a>
-                            </li>
-                            <li className="nav-item">
-                            <Link className="nav-link" to="/dashboard/inlab">
-                                <i className="fas fa-solid fa-chalkboard"></i>
-                                <span>研究室内ボード</span>
-                            </Link>
-                            </li>
-                            <hr className="sidebar-divider" />
-                            <div className="sidebar-heading">
-                                Games
-                            </div>
-                            <li className="nav-item">
-                                <a className="nav-link" onClick={showplayground}>
-                                    <GiDinosaurRex />
-                                    <span> 恐竜ちゃん</span></a>
-                            </li>
-                            <hr className="sidebar-divider" />
-                            <div class="sidebar-heading">
-                                Account
-                            </div>
-                            <li className="nav-item">
-                                <a className="nav-link" onClick={movepage}>
-                                    <i className="fas fa-solid fa-user"></i>
-                                    <span>ログアウト</span></a>
-                            </li>
-                        </div>
-                        {/* <!-- Divider --> */}
-                        <hr className="sidebar-divider" />
-                        {/* <!-- Sidebar Toggler (Sidebar) --> */}
-                        <div className="text-center d-md-inline">
-                            <button className="rounded-circle border-0" id="sidebarToggle" onClick={hideNavigate}></button>
-                        </div>
-                    </ul>
-                    {/* <!-- End of Sidebar --> */}
-                </>
-            );
-        } else {
-            return (
-                <>
-                    {/* <!-- Sidebar --> */}
-                    <ul className="navbar-nav bg-gradient-primary sidebar sidebar-dark accordion sidebar-scroll-area" id="accordionSidebar">
+                <div className="sidebar__heading">Basic Menu</div>
+                <SideLink icon={VIEWS.home.icon} label="ホーム" active={view === "home"} onClick={() => onChange("home")} />
+                <SideLink icon={VIEWS.equipment.icon} label="備品管理" active={view === "equipment"} onClick={() => onChange("equipment")} />
+                <SideLink icon={LuPresentation} label="研究室内ボード" to="/dashboard/inlab" />
 
-                        {/* <!-- Sidebar - Brand --> */}
-                        <a className="sidebar-brand d-flex align-items-center justify-content-center" href="#">
-                            <div className="sidebar-brand-icon">
-                                <img src="/img/takemura-lab-logo_.png" alt="武村研究室のロゴ(logo of takemura lab)" style={{ maxHeight: '40%', maxWidth: '40%' }} />
-                            </div>
-                            <div className="sidebar-brand-text mx-3">Lab Link</div>
-                        </a>
+                <div className="sidebar__heading">Account</div>
+                <SideLink icon={LuLogOut} label="ログアウト" onClick={logout} danger />
+                {isAdmin && (
+                    <SideLink icon={VIEWS.admin.icon} label="管理者ページ" active={view === "admin"} onClick={() => onChange("admin")} />
+                )}
 
-                        {/* <!-- Divider --> */}
-                        <hr className="sidebar-divider my-0" />
+                <div className="sidebar__spacer" />
+                {onToggleCollapse && (
+                    <button type="button" className="sidebar__collapse" onClick={onToggleCollapse} aria-label="サイドバーの開閉">
+                        <LuChevronsLeft />
+                    </button>
+                )}
+            </nav>
+        </LayoutGroup>
+    );
+};
 
-                        {/* <!-- Nav Item - Dashboard --> */}
-                        <li className="nav-item active">
-                            <a className="nav-link">
-                                <i className="fas fa-fw fa-tachometer-alt"></i>
-                                <span>Dashboard</span></a>
-                        </li>
+// スマホ用の下部タブバー
+export const BottomNav = ({ view, onChange, isAdmin }) => {
+    const items = [
+        { key: "home", label: "ホーム", icon: VIEWS.home.icon },
+        { key: "equipment", label: "備品管理", icon: VIEWS.equipment.icon },
+        { key: "inlab", label: "ボード", icon: LuPresentation, to: "/dashboard/inlab" },
+        ...(isAdmin ? [{ key: "admin", label: "管理者", icon: VIEWS.admin.icon }] : []),
+    ];
 
-                        {/* ホーム画面を呼び出すか備品管理画面を呼び出すかの管理を行うタブバー */}
-                        <div className="font-japanese">
-                            {/* <!-- Divider --> */}
-                            <hr className="sidebar-divider" />
-
-                            {/* <!-- Heading --> */}
-                            <div className="sidebar-heading">
-                                Basic Menu
-                            </div>
-                            <li className="nav-item">
-                                <a className="nav-link" onClick={trueHome}>
-                                    <i className="fas fa-fw fa-home"></i>
-                                    <span>ホーム</span></a>
-                            </li>
-                            <li className="nav-item">
-                                <a className="nav-link" onClick={falseHome}>
-                                    <i className="fas fa-fw fa-list"></i>
-                                    <span>備品管理</span></a>
-                            </li>
-                            <li className="nav-item">
-                            <Link className="nav-link" to="/dashboard/inlab">
-                                <i className="fas fa-solid fa-chalkboard"></i>
-                                <span>研究室内ボード</span>
-                            </Link>
-                            </li>
-                            <hr className="sidebar-divider" />
-                            <div className="sidebar-heading">
-                                Games
-                            </div>
-                            <li className="nav-item">
-                                <a className="nav-link" onClick={showplayground}>
-                                    <GiDinosaurRex />
-                                    <span> 恐竜ちゃん</span></a>
-                            </li>
-
-                            <hr className="sidebar-divider" />
-                            <div className="sidebar-heading">
-                                Account
-                            </div>
-                            <li className="nav-item">
-                                <a className="nav-link" onClick={movepage}>
-                                    <i className="fas fa-solid fa-user"></i>
-                                    <span>ログアウト</span></a>
-                            </li>
-                            <li className="nav-item">
-                                <a className="nav-link" onClick={trueisAdminview}>
-                                    <i className="fas fa-solid fa-wrench"></i>
-                                    <span>管理者ページ</span></a>
-                            </li>
-                        </div>
-                        {/* <!-- Divider --> */}
-                        <hr className="sidebar-divider" />
-                        {/* <!-- Sidebar Toggler (Sidebar) --> */}
-                        <div className="text-center d-md-inline">
-                            <button className="rounded-circle border-0" id="sidebarToggle" onClick={hideNavigate}></button>
-                        </div>
-                    </ul>
-                    {/* <!-- End of Sidebar --> */}
-                </>
-            );
-        }
-    } else {
-
-    };
-}
+    return (
+        <LayoutGroup id="bottom-nav">
+            <nav className="bottom-nav" aria-label="クイックメニュー">
+                {items.map(({ key, label, icon: Icon, to }) => {
+                    const active = view === key;
+                    const content = (
+                        <>
+                            {active && (
+                                <motion.span
+                                    layoutId="bottom-pill"
+                                    className="bottom-nav__pill"
+                                    transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                                />
+                            )}
+                            <motion.span
+                                style={{ display: "grid", position: "relative", zIndex: 1 }}
+                                animate={active ? { y: [0, -4, 0] } : { y: 0 }}
+                                transition={{ duration: 0.35 }}
+                            >
+                                <Icon />
+                            </motion.span>
+                            <span>{label}</span>
+                        </>
+                    );
+                    return to ? (
+                        <Link key={key} to={to} className="bottom-nav__item">{content}</Link>
+                    ) : (
+                        <motion.button
+                            key={key}
+                            type="button"
+                            className={`bottom-nav__item ${active ? "is-active" : ""}`}
+                            onClick={() => onChange(key)}
+                            whileTap={{ scale: 0.9 }}
+                            aria-current={active ? "page" : undefined}
+                        >
+                            {content}
+                        </motion.button>
+                    );
+                })}
+            </nav>
+        </LayoutGroup>
+    );
+};
 
 export default Navigate;

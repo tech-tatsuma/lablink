@@ -1,4 +1,8 @@
 import React from "react";
+import { motion } from "motion/react";
+import { LuPackage, LuChevronRight } from "react-icons/lu";
+import { fadeUp } from "../ui/motion";
+import { yen } from "../ui/format";
 
 // 設備管理画面の中の設備一つ一つの表示を行うコンポーネント
 const Equipment = ({ details, setisdetailvalue, setdetailevalue }) => {
@@ -8,20 +12,23 @@ const Equipment = ({ details, setisdetailvalue, setdetailevalue }) => {
         setdetailevalue(detail);
         setisdetailvalue(true);
     };
-    
+
     return (
-        <>
-            <tr>
-                <td><button
-                onClick={switchisdetailvalue}
-                className="btn btn-link p-0 text-decoration-none"
-                style={{ background: "none", border: "none", color: "#007bff", cursor: "pointer" }}
-                >
-                {details.name}
-                </button></td>
-                <td>{details.price}</td>
-            </tr>
-        </>
+        <motion.button
+            type="button"
+            variants={fadeUp}
+            className="list-row"
+            onClick={switchisdetailvalue}
+            whileHover={{ x: 4 }}
+            whileTap={{ scale: 0.98 }}
+        >
+            <span className="list-row__name">
+                <span className="list-row__icon"><LuPackage /></span>
+                <span>{details.name}</span>
+            </span>
+            <span className="list-row__price">{yen(details.price)}</span>
+            <LuChevronRight className="list-row__chev" />
+        </motion.button>
     );
 };
 

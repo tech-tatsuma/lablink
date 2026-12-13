@@ -1,8 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
-import { Link } from "react-router-dom";
-import 'bootstrap/dist/js/bootstrap.bundle.min.js';
+import { LuDoorOpen, LuLogIn, LuUser, LuLock } from "react-icons/lu";
+import PublicLayout from "../ui/PublicLayout";
+import AuthCard from "../ui/AuthCard";
+import { Field, Input, Alert, Button } from "../ui/Form";
+import { fadeUp } from "../ui/motion";
+import { motion } from "motion/react";
 
 const Login = ({ backendurl }) => {
     const [formData, setFormData] = useState({
@@ -11,6 +15,7 @@ const Login = ({ backendurl }) => {
         password: ""
     });
     const [message, setMessage] = useState("");
+    const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
 
     // 入力値を更新する関数
@@ -25,6 +30,7 @@ const Login = ({ backendurl }) => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         setMessage("");
+        setLoading(true);
 
         try {
             const response = await axios.post(`${backendurl}/user/auth`, {
@@ -49,6 +55,7 @@ const Login = ({ backendurl }) => {
             console.error("エラーハンドリング:", error);
             setMessage("Network error or server unreachable.");
         }
+        setLoading(false);
     };
 
     // 自動でログインを行う関数
@@ -81,91 +88,27 @@ const Login = ({ backendurl }) => {
     }, [backendurl, navigate]);
 
     return (
-        <>
-        <nav className="navbar navbar-expand-lg navbar-light bg-light shadow-sm">
-                        <div className="container-fluid">
-                          <Link className="navbar-brand" to="/">武村研究室</Link>
-                          <button
-                            className="navbar-toggler"
-                            type="button"
-                            data-bs-toggle="collapse"
-                            data-bs-target="#navbarNav"
-                            aria-controls="navbarNav"
-                            aria-expanded="false"
-                            aria-label="Toggle navigation"
-                          >
-                            <span className="navbar-toggler-icon"></span>
-                          </button>
-                          <div className="collapse navbar-collapse" id="navbarNav">
-                            <ul className="navbar-nav ms-auto">
-                              <li className="nav-item">
-                                <Link className="nav-link" to="/roomcreate">部屋の作成</Link>
-                              </li>
-                              <li className="nav-item">
-                                <Link className="nav-link" to="/roomcheck">部屋情報の確認</Link>
-                              </li>
-                              <li className="nav-item">
-                                <Link className="nav-link" to="/signup">アカウント作成</Link>
-                              </li>
-                              <li className="nav-item">
-                                <Link className="nav-link" to="/login">ログイン</Link>
-                              </li>
-                            </ul>
-                          </div>
-                        </div>
-                      </nav>
-            <div className="container mt-5">
-                <div className="row justify-content-center">
-                    <div className="col-md-6">
-                        <div className="card shadow">
-                            <h2 className="mt-5 card-title text-center">Login</h2>
-                            {message && <div className="alert alert-danger text-center">{message}</div>}
-                            <form onSubmit={handleSubmit}>
-                                <div className="mb-5">
-                                    <label htmlFor="roomName" className="form-label">Room Name</label>
-                                    <input
-                                        type="text"
-                                        className="form-control"
-                                        id="roomName"
-                                        name="roomName"
-                                        value={formData.roomName}
-                                        onChange={handleChange}
-                                        required
-                                    />
-                                </div>
-                                <div className="mb-5">
-                                    <label htmlFor="userName" className="form-label">User Name</label>
-                                    <input
-                                        type="text"
-                                        className="form-control"
-                                        id="userName"
-                                        name="userName"
-                                        value={formData.userName}
-                                        onChange={handleChange}
-                                        required
-                                    />
-                                </div>
-                                <div className="mb-5">
-                                    <label htmlFor="password" className="form-label">Password</label>
-                                    <input
-                                        type="password"
-                                        className="form-control"
-                                        id="password"
-                                        name="password"
-                                        value={formData.password}
-                                        onChange={handleChange}
-                                        required
-                                    />
-                                </div>
-                                <button type="submit" className="btn btn-primary w-75 d-block mx-auto btn-hover">
-                                    Login
-                                </button>
-                            </form>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </>
+        <PublicLayout>
+            <AuthCard icon={LuLogIn} title="Login">
+                <Alert type="error">{message}</Alert>
+                <form onSubmit={handleSubmit}>
+                    <Field label="Room Name" htmlFor="roomName">
+                        <Input icon={LuDoorOpen} id="roomName" name="roomName" value={formData.roomName} onChange={handleChange} autoComplete="organization" required />
+                    </Field>
+                    <Field label="User Name" htmlFor="userName">
+                        <Input icon={LuUser} id="userName" name="userName" value={formData.userName} onChange={handleChange} autoComplete="username" required />
+                    </Field>
+                    <Field label="Password" htmlFor="password">
+                        <Input icon={LuLock} type="password" id="password" name="password" value={formData.password} onChange={handleChange} autoComplete="current-password" required />
+                    </Field>
+                    <motion.div variants={fadeUp}>
+                        <Button type="submit" className="btn--block btn--lg" loading={loading}>
+                            Login
+                        </Button>
+                    </motion.div>
+                </form>
+            </AuthCard>
+        </PublicLayout>
     );
 };
 

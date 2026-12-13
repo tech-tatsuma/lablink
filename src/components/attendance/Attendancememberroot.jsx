@@ -1,30 +1,9 @@
 import React from "react";
+import MemberCard from "../ui/MemberCard";
 
-const Attendancememberroot = ({details}) => {
-    // ここのif文で研究室の中にいるか否かを分岐させる
-    if (!details.at_office) {
-        return (
-            <div className="col-lg-4 mb-4">
-                <div className="card bg-secondary text-white shadow">
-                    <div className="card-body">
-                        {details.name}
-                        <div className="text-white-50 small">not office</div>
-                    </div>
-                </div>
-            </div>
-        )
-    } else {
-        return (
-            <div className="col-lg-4 mb-4">
-                <div className="card bg-danger text-white shadow">
-                    <div className="card-body">
-                        {details.name}
-                        <div className="text-white-50 small">at office</div>
-                    </div>
-                </div>
-            </div>
-        )
-    };
-}
+// 研究室の中にいるか否かでカードの見た目を切り替える
+const Attendancememberroot = ({details}) => (
+    <MemberCard name={details.name} atOffice={!!details.at_office} />
+);
 
 export default Attendancememberroot;

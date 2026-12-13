@@ -1,6 +1,11 @@
 import React, { useState } from "react";
 import axios from "axios";
-import 'bootstrap/dist/js/bootstrap.bundle.min.js';
+import { motion } from "motion/react";
+import { LuDoorOpen, LuUser, LuShieldCheck, LuLock, LuKeyRound } from "react-icons/lu";
+import PublicLayout from "../ui/PublicLayout";
+import AuthCard from "../ui/AuthCard";
+import { Field, Input, Alert, Button } from "../ui/Form";
+import { fadeUp } from "../ui/motion";
 
 const Passwordupdate = ({ baseurl }) => {
     const [formData, setFormData] = useState({
@@ -13,6 +18,7 @@ const Passwordupdate = ({ baseurl }) => {
 
     const [message, setMessage] = useState(null);
     const [success, setSuccess] = useState(false);
+    const [loading, setLoading] = useState(false);
 
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -34,6 +40,7 @@ const Passwordupdate = ({ baseurl }) => {
             return;
         }
 
+        setLoading(true);
         try {
             await axios.post(`${baseurl}/user/update_password`, {
                 room_name: roomName,
@@ -58,95 +65,37 @@ const Passwordupdate = ({ baseurl }) => {
                 setMessage("パスワード更新中にエラーが発生しました。");
             }
         }
+        setLoading(false);
     };
 
     return (
-        <div className="container mt-5">
-            <div className="row justify-content-center">
-                <div className="col-md-6">
-                    <div className="card shadow p-4">
-                        <h2 className="card-title text-center mb-4">Password Update</h2>
-
-                        {message && (
-                            <div className={`alert ${success ? 'alert-success' : 'alert-danger'} text-center`}>
-                                {message}
-                            </div>
-                        )}
-
-                        <form onSubmit={handleSubmit}>
-                            <div className="mb-3">
-                                <label htmlFor="roomName" className="form-label">Room Name</label>
-                                <input
-                                    type="text"
-                                    className="form-control"
-                                    id="roomName"
-                                    name="roomName"
-                                    value={formData.roomName}
-                                    onChange={handleChange}
-                                    required
-                                />
-                            </div>
-
-                            <div className="mb-3">
-                                <label htmlFor="userName" className="form-label">User Name</label>
-                                <input
-                                    type="text"
-                                    className="form-control"
-                                    id="userName"
-                                    name="userName"
-                                    value={formData.userName}
-                                    onChange={handleChange}
-                                    required
-                                />
-                            </div>
-
-                            <div className="mb-3">
-                                <label htmlFor="roomPassword" className="form-label">Room Admin Password</label>
-                                <input
-                                    type="password"
-                                    className="form-control"
-                                    id="roomPassword"
-                                    name="roomPassword"
-                                    value={formData.roomPassword}
-                                    onChange={handleChange}
-                                    required
-                                />
-                            </div>
-
-                            <div className="mb-3">
-                                <label htmlFor="newPassword" className="form-label">New Password</label>
-                                <input
-                                    type="password"
-                                    className="form-control"
-                                    id="newPassword"
-                                    name="newPassword"
-                                    value={formData.newPassword}
-                                    onChange={handleChange}
-                                    required
-                                />
-                            </div>
-
-                            <div className="mb-5">
-                                <label htmlFor="confirmPassword" className="form-label">Confirm New Password</label>
-                                <input
-                                    type="password"
-                                    className="form-control"
-                                    id="confirmPassword"
-                                    name="confirmPassword"
-                                    value={formData.confirmPassword}
-                                    onChange={handleChange}
-                                    required
-                                />
-                            </div>
-
-                            <button type="submit" className="btn btn-primary w-100">
-                                パスワード更新
-                            </button>
-                        </form>
-                    </div>
-                </div>
-            </div>
-        </div>
+        <PublicLayout showLinks={false}>
+            <AuthCard icon={LuKeyRound} title="Password Update">
+                <Alert type={success ? "success" : "error"}>{message}</Alert>
+                <form onSubmit={handleSubmit}>
+                    <Field label="Room Name" htmlFor="roomName">
+                        <Input icon={LuDoorOpen} id="roomName" name="roomName" value={formData.roomName} onChange={handleChange} required />
+                    </Field>
+                    <Field label="User Name" htmlFor="userName">
+                        <Input icon={LuUser} id="userName" name="userName" value={formData.userName} onChange={handleChange} autoComplete="username" required />
+                    </Field>
+                    <Field label="Room Admin Password" htmlFor="roomPassword">
+                        <Input icon={LuShieldCheck} type="password" id="roomPassword" name="roomPassword" value={formData.roomPassword} onChange={handleChange} required />
+                    </Field>
+                    <Field label="New Password" htmlFor="newPassword">
+                        <Input icon={LuLock} type="password" id="newPassword" name="newPassword" value={formData.newPassword} onChange={handleChange} autoComplete="new-password" required />
+                    </Field>
+                    <Field label="Confirm New Password" htmlFor="confirmPassword">
+                        <Input icon={LuLock} type="password" id="confirmPassword" name="confirmPassword" value={formData.confirmPassword} onChange={handleChange} autoComplete="new-password" required />
+                    </Field>
+                    <motion.div variants={fadeUp}>
+                        <Button type="submit" className="btn--block btn--lg" loading={loading}>
+                            パスワード更新
+                        </Button>
+                    </motion.div>
+                </form>
+            </AuthCard>
+        </PublicLayout>
     );
 };
 

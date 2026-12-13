@@ -1,8 +1,9 @@
 import React from "react";
 import { useState, useEffect } from "react";
 import axios from "axios";
+import { motion } from "motion/react";
 import Equipment from "./Equipment";
-import './css/Equipmentlistcontent.css';
+import { stagger } from "../ui/motion";
 
 const Equipmentlistcontent = ({ user_id, baseurl, setisdetailvalue, setdetailevalue }) => {
     const [equipmentsValues, setequipmentValues] = useState([]);
@@ -20,21 +21,23 @@ const Equipmentlistcontent = ({ user_id, baseurl, setisdetailvalue, setdetaileva
     }, []);
 
     return (
-        <>
-            <table className='font-japanese'>
-                <thead>
-                    <tr>
-                        <th>備品名</th>
-                        <th>コスト</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {equipmentsValues.map((equipment, index) =>
-                        <Equipment key={index} details={equipment} setisdetailvalue={setisdetailvalue} setdetailevalue={setdetailevalue} />
-                    )}
-                </tbody>
-            </table>
-        </>
+        <div className="jp">
+            <div className="list-head">
+                <span>備品名</span>
+                <span>コスト</span>
+                <span />
+            </div>
+            <motion.div
+                className="list-scroll"
+                variants={stagger}
+                initial="hidden"
+                animate={equipmentsValues.length ? "show" : "hidden"}
+            >
+                {equipmentsValues.map((equipment, index) =>
+                    <Equipment key={equipment.id ?? index} details={equipment} setisdetailvalue={setisdetailvalue} setdetailevalue={setdetailevalue} />
+                )}
+            </motion.div>
+        </div>
     );
 };
 

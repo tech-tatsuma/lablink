@@ -1,7 +1,6 @@
 import React from "react";
 import axios from "axios";
-import { useEffect } from "react";
-import './css/Memberrootinlab.css';
+import MemberCard from "../ui/MemberCard";
 
 const Memberrootinlab = ({ details, baseurl, user_id, counter, setCounter, onMemberClick }) => {
 
@@ -22,7 +21,7 @@ const Memberrootinlab = ({ details, baseurl, user_id, counter, setCounter, onMem
                 // データを更新
                 axios.post(baseurl + `/user/update/${id}`, updatedUserData)
                     .then(res => {
-                        setCounter(!counter);
+                        setCounter((prev) => !prev);
                     })
                     .catch(err => {
                         console.log('Error updating user Data. ', err)
@@ -40,42 +39,9 @@ const Memberrootinlab = ({ details, baseurl, user_id, counter, setCounter, onMem
         switchstatus(details.id);
     }
 
-    useEffect(() => {
-        const intervalId = setInterval(() => {
-            setCounter(!counter);
-        }, 60000);
-
-        return () => clearInterval(intervalId);
-    }, [counter]);
-
-    if (!details.at_office) {
-        return (
-            <div className="col-lg-3 mb-4" onClick={handleClick}>
-                <div className="card bg-secondary text-white shadow">
-                    <div className="card-body">
-                        <div className="card-body-content">
-                            {details.name}
-                            <div className="text-white-50 small">not office</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        )
-    } else {
-        return (
-            <div className="col-lg-3 mb-4" onClick={handleClick}>
-                <div className="card bg-danger text-white shadow">
-                    <div className="card-body">
-                        <div className="card-body-content">
-                            {details.name}
-                            <div className="text-white-50 small">at office</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        )
-    };
+    return (
+        <MemberCard name={details.name} atOffice={!!details.at_office} size="lg" onClick={handleClick} />
+    );
 }
-// }
 
 export default Memberrootinlab;

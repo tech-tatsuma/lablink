@@ -1,15 +1,15 @@
 import React from 'react';
-import './../../css/sb-admin-2.css';
-import './../../css/sb-admin-2.min.css';
-import './../../vendor/fontawesome-free/css/all.min.css';
-import './css/Dashboardview.css'; //　ダッシュボード固有のCSSをインポート
-import './../../css/App.css';
-import { useState, useEffect } from 'react';
-import Navigate from './../nav/Navigate'; // ナビゲーションバーのコンポーネントをインポート
-import Tab from './Tab'; // タブのコンポーネントをインポート
+import { useState, useEffect, useRef } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { LuMenu } from 'react-icons/lu';
+import Navigate, { BottomNav, VIEWS, VIEW_ORDER } from './../nav/Navigate'; // ナビゲーションのコンポーネントをインポート
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import Content from './Content';
+import Footer from '../ui/Footer';
+import { viewVariants } from '../ui/motion';
+
+const COLLAPSE_KEY = 'lablink_sidebar_collapsed';
 
 // ダッシュボードのルートコンポーネント
 const Root = ({ baseurl }) => {
@@ -18,23 +18,40 @@ const Root = ({ baseurl }) => {
     const user_id = localStorage.getItem('T-lab_userid') || "";
 
     // 各種状態の定義
-    const [isHomeValues, setisHomeValues] = useState(true);
-    const [showNavigateValues, setshowNavigateValues] = useState(false);
+    const [view, setView] = useState('home'); // home / equipment / admin
+    const [direction, setDirection] = useState(1);
+    const [drawerOpen, setDrawerOpen] = useState(false);
+    const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSE_KEY) === '1');
     const [loginuser, setloginuser] = useState("");
     const [isAdmin, setisAdmin] = useState(false);
-    const [isAdminView, setisAdminView] = useState(false);
-    const [isplayground, setisplayground] = useState(false);
+    const mainRef = useRef(null);
 
     // 月額料金の設定
     let monthpay = 500;
 
-    // ナビゲーションの表示制御関数
-    const showNavigate = () => {
-        setshowNavigateValues(true);
+    // 画面の切り替え（ナビゲーションの並び順に応じてスライド方向を決める）
+    const changeView = (next) => {
+        setDrawerOpen(false);
+        if (next === view) return;
+        setDirection(VIEW_ORDER.indexOf(next) > VIEW_ORDER.indexOf(view) ? 1 : -1);
+        setView(next);
+        if (mainRef.current) mainRef.current.scrollTo({ top: 0, behavior: 'smooth' });
     };
-    const hideNavigate = () => {
-        setshowNavigateValues(false);
+
+    const toggleCollapse = () => {
+        setCollapsed((prev) => {
+            localStorage.setItem(COLLAPSE_KEY, prev ? '0' : '1');
+            return !prev;
+        });
     };
+
+    // Esc キーでドロワーを閉じる
+    useEffect(() => {
+        if (!drawerOpen) return undefined;
+        const onKey = (e) => { if (e.key === 'Escape') setDrawerOpen(false); };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [drawerOpen]);
 
     // ユーザーの認証の確認
     useEffect(() => {
@@ -80,57 +97,122 @@ const Root = ({ baseurl }) => {
         verify();
     }, [baseurl, navigate]);
 
+    const ViewIcon = VIEWS[view].icon;
+
     return (
-        <>
-            <div id="page-top">
-                <div id="wrapper" className="app-shell">
-                    {/* サイドのナビゲーションバー */}
-                    <Navigate user_id={user_id} setisHomeValues={setisHomeValues} showNavigateValues={showNavigateValues} setshowNavigateValues={setshowNavigateValues} isAdmin={isAdmin} setisAdminView={setisAdminView} isplayground={isplayground} setisplayground={setisplayground} />
-                    {/* <!-- Content Wrapper --> */}
-                    <div id="content-wrapper" className="d-flex flex-column">
-                        {/* <!-- Main Content --> */}
-                        <div id="content">
-                            {/* <!-- Topbar --> */}
-                            <nav className="navbar navbar-expand navbar-light bg-white topbar static-top">
-                                {/* ページトップのタブ */}
-                                <Tab showNavigateValues={showNavigateValues} showNavigate={showNavigate} />
-                                {/* <!-- Topbar Navbar --> */}
-                                <ul className="navbar-nav ml-auto">
-                                    <div className="topbar-divider d-none d-sm-block"></div>
-                                    {/* <!-- Nav Item - User Information --> */}
-                                    <li className="nav-item dropdown no-arrow">
-                                        <a className="nav-link dropdown-toggle" id="userDropdown" role="button"
-                                            data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" onClick={hideNavigate}>
-                                            <span className="mr-2 d-none d-lg-inline text-gray-600 small">{loginuser}</span>
-                                            <i className="fas fa-solid fa-user fa-2s text-gray-300"></i>
-                                        </a>
-                                    </li>
-                                </ul>
-                            </nav>
-                            <main className="main-scroll-area">
-                                <Content isHome={isHomeValues} isAdminView={isAdminView} isplayground={isplayground} user_id={user_id} baseurl={baseurl} monthpay={monthpay} />
-                                {/* ページのフッター部分 */}
-                                <footer className="sticky-footer bg-white">
-                                    <div className="container my-auto">
-                                        <div className="copyright text-center my-auto">
-                                            <span>Copyright &copy; Takemura Lab</span>
-                                        </div>
-                                    </div>
-                                </footer>
-                            </main>
-                        </div>
+        <div className={`shell ${collapsed ? 'shell--collapsed' : ''}`}>
+            {/* PC 用サイドバー */}
+            <Navigate
+                group="desktop"
+                className="sidebar--desktop"
+                view={view}
+                onChange={changeView}
+                isAdmin={isAdmin}
+                onToggleCollapse={toggleCollapse}
+            />
+
+            {/* スマホ用ドロワー */}
+            <AnimatePresence>
+                {drawerOpen && (
+                    <>
+                        <motion.div
+                            className="backdrop"
+                            onClick={() => setDrawerOpen(false)}
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                        />
+                        <motion.aside
+                            className="drawer"
+                            initial={{ x: '-105%' }}
+                            animate={{ x: 0 }}
+                            exit={{ x: '-105%' }}
+                            transition={{ type: 'spring', stiffness: 380, damping: 36 }}
+                            drag="x"
+                            dragConstraints={{ left: 0, right: 0 }}
+                            dragElastic={{ left: 0.6, right: 0 }}
+                            onDragEnd={(e, info) => { if (info.offset.x < -80 || info.velocity.x < -400) setDrawerOpen(false); }}
+                        >
+                            <Navigate
+                                group="drawer"
+                                view={view}
+                                onChange={changeView}
+                                isAdmin={isAdmin}
+                                onClose={() => setDrawerOpen(false)}
+                            />
+                        </motion.aside>
+                    </>
+                )}
+            </AnimatePresence>
+
+            <div className="shell-body">
+                {/* Topbar */}
+                <header className="topbar">
+                    <motion.button
+                        type="button"
+                        className="btn btn--ghost btn--icon topbar__menu"
+                        onClick={() => setDrawerOpen(true)}
+                        aria-label="メニューを開く"
+                        whileTap={{ scale: 0.9 }}
+                    >
+                        <LuMenu />
+                    </motion.button>
+                    <div className="topbar__title">
+                        <AnimatePresence mode="wait" initial={false} custom={direction}>
+                            <motion.span
+                                key={view}
+                                className="topbar__title-inner"
+                                initial={{ y: 18 * direction, opacity: 0 }}
+                                animate={{ y: 0, opacity: 1 }}
+                                exit={{ y: -18 * direction, opacity: 0 }}
+                                transition={{ duration: 0.22 }}
+                            >
+                                <ViewIcon />
+                                {VIEWS[view].label}
+                            </motion.span>
+                        </AnimatePresence>
                     </div>
-                </div>
-                {/* ページのフッター部分
-                <footer className="sticky-footer bg-white">
-                    <div className="container my-auto">
-                        <div className="copyright text-center my-auto">
-                            <span>Copyright &copy; Takemura Lab</span>
-                        </div>
+                    {/* Nav Item - User Information */}
+                    <div className="topbar__user">
+                        <span className="topbar__name">{loginuser}</span>
+                        <motion.span
+                            className="avatar"
+                            key={loginuser}
+                            initial={{ scale: 0 }}
+                            animate={{ scale: 1 }}
+                            transition={{ type: 'spring', stiffness: 400, damping: 18 }}
+                        >
+                            {loginuser ? loginuser.trim().charAt(0) : ''}
+                        </motion.span>
                     </div>
-                </footer> */}
+                </header>
+
+                <main className="shell-main" ref={mainRef}>
+                    <AnimatePresence mode="wait" custom={direction} initial={false}>
+                        <motion.div
+                            key={view}
+                            custom={direction}
+                            variants={viewVariants}
+                            initial="initial"
+                            animate="animate"
+                            exit="exit"
+                        >
+                            <Content
+                                isHome={view === 'home'}
+                                isAdminView={view === 'admin'}
+                                user_id={user_id}
+                                baseurl={baseurl}
+                                monthpay={monthpay}
+                            />
+                        </motion.div>
+                    </AnimatePresence>
+                    {/* ページのフッター部分 */}
+                    <Footer />
+                </main>
             </div>
-        </>
+
+            <BottomNav view={view} onChange={changeView} isAdmin={isAdmin} />
+        </div>
     );
 };
 

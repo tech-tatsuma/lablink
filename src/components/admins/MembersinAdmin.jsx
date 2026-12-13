@@ -1,7 +1,9 @@
 import React from "react";
 import { useState, useEffect } from "react";
 import axios from "axios";
+import { motion } from "motion/react";
 import EachMemberinAdmin from "./EachMemberinAdmin";
+import { stagger } from "../ui/motion";
 
 const MembersinAdmin = ({ baseurl, update, setUpdate }) => {
     const [allmembersValues, setallmembersValues] = useState([]);
@@ -20,11 +22,16 @@ const MembersinAdmin = ({ baseurl, update, setUpdate }) => {
         fetchAllMembers();
     }, [update, switchview, baseurl, roomname])
     return (
-        <div className="row">
+        <motion.div
+            className="member-grid member-grid--admin"
+            variants={stagger}
+            initial="hidden"
+            animate={allmembersValues.length ? "show" : "hidden"}
+        >
             {allmembersValues.map((member, index) =>
-                <EachMemberinAdmin key={index} details={member} baseurl={baseurl} setChangeView={setChangeView} changeview={changeview} setUpdate={setUpdate} setswitchview={setswitchview} />
+                <EachMemberinAdmin key={member.id ?? index} details={member} baseurl={baseurl} setChangeView={setChangeView} changeview={changeview} setUpdate={setUpdate} setswitchview={setswitchview} />
             )}
-        </div>
+        </motion.div>
     );
 
 };

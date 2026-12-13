@@ -1,9 +1,11 @@
 import React from "react";
 import { useState, useEffect } from "react";
 import axios from "axios";
+import { motion } from "motion/react";
 import Memberroot from './Memberroot';
+import { stagger } from "../ui/motion";
 
-const Members = ({ baseurl }) => {
+const Members = ({ baseurl, refreshKey = 0 }) => {
     // room name情報を取得
     const roomname = localStorage.getItem('T-Lab_roomname') || "";
 
@@ -23,16 +25,19 @@ const Members = ({ baseurl }) => {
         }
         };
         fetchAllMembers();
-    }, [baseurl, roomname]);
-
-
+    }, [baseurl, roomname, refreshKey]);
 
     return (
-        <div className="row">
+        <motion.div
+            className="member-grid member-grid--2"
+            variants={stagger}
+            initial="hidden"
+            animate={allmembersValues.length ? "show" : "hidden"}
+        >
             {allmembersValues.map((member, index) =>
-                <Memberroot key={index} details={member} />
+                <Memberroot key={member.id ?? index} details={member} />
             )}
-        </div>
+        </motion.div>
     );
 };
 

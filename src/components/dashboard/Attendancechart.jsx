@@ -9,15 +9,30 @@ import {
     LineElement,
     Title,
     Tooltip,
-    Legend
+    Legend,
+    Filler
 } from "chart.js";
 import { Bar, Line } from "react-chartjs-2";
+import { AnimatePresence, motion } from "motion/react";
+import { slideVariants } from "../ui/motion";
 
 ChartJS.register(
-    CategoryScale, LinearScale, BarElement, PointElement, LineElement, Title, Tooltip, Legend
+    CategoryScale, LinearScale, BarElement, PointElement, LineElement, Title, Tooltip, Legend, Filler
 );
 
-const Attendancechart = ({ backendurl, switchview, setSwitchview }) => {
+// グラデーションを作るヘルパー（チャート描画領域に合わせて生成）
+const verticalGradient = (context, stops) => {
+    const { chart } = context;
+    const { ctx, chartArea } = chart;
+    if (!chartArea) return stops[0][1];
+    const gradient = ctx.createLinearGradient(0, chartArea.bottom, 0, chartArea.top);
+    stops.forEach(([offset, color]) => gradient.addColorStop(offset, color));
+    return gradient;
+};
+
+const FONT_FAMILY = '"Plus Jakarta Sans", "M PLUS Rounded 1c", system-ui, sans-serif';
+
+const Attendancechart = ({ backendurl, switchview, setSwitchview, refreshKey = 0 }) => {
     const [weeklydata, setWeeklyData] = useState([]);
     const [historyData, setHistoryData] = useState([]);
     const roomname = localStorage.getItem("T-Lab_roomname");
@@ -94,7 +109,7 @@ const Attendancechart = ({ backendurl, switchview, setSwitchview }) => {
         };
 
         fetchAttendanceData();
-    }, [backendurl, switchview, roomname, username]);
+    }, [backendurl, switchview, roomname, username, refreshKey]);
     const isMobile = typeof window !== "undefined" && window.innerWidth < 768;
 
     const weeklyChartData = useMemo(() => ({
@@ -103,9 +118,15 @@ const Attendancechart = ({ backendurl, switchview, setSwitchview }) => {
             {
                 label: "週間滞在時間",
                 data: weeklydata.map(item => item.total_time),
-                backgroundColor: "rgba(0, 123, 255, 0.8)",
-                borderRadius: 6,
-                maxBarThickness: 48
+                backgroundColor: (context) => verticalGradient(context, [
+                    [0, "rgba(109, 93, 252, 0.85)"],
+                    [0.6, "rgba(168, 85, 247, 0.9)"],
+                    [1, "rgba(236, 72, 153, 0.95)"],
+                ]),
+                hoverBackgroundColor: "rgba(236, 72, 153, 1)",
+                borderRadius: 10,
+                borderSkipped: false,
+                maxBarThickness: 44
             }
         ]
     }), [weeklydata]);
@@ -116,12 +137,20 @@ const Attendancechart = ({ backendurl, switchview, setSwitchview }) => {
             {
                 label: "在室時間推移",
                 data: historyData.map(item => item.total_time),
-                borderColor: "rgba(0, 123, 255, 1)",
-                backgroundColor: "rgba(0, 123, 255, 0.15)",
-                tension: 0.3,
-                fill: false,
-                pointRadius: isMobile ? 2 : 3,
-                pointHoverRadius: isMobile ? 4 : 5
+                borderColor: "#6d5dfc",
+                borderWidth: 3,
+                backgroundColor: (context) => verticalGradient(context, [
+                    [0, "rgba(109, 93, 252, 0)"],
+                    [1, "rgba(168, 85, 247, 0.28)"],
+                ]),
+                tension: 0.4,
+                cubicInterpolationMode: "monotone",
+                fill: true,
+                pointBackgroundColor: "#fff",
+                pointBorderColor: "#a855f7",
+                pointBorderWidth: 2,
+                pointRadius: isMobile ? 3 : 4,
+                pointHoverRadius: isMobile ? 5 : 7
             }
         ]
     }), [historyData, isMobile]);
@@ -129,13 +158,26 @@ const Attendancechart = ({ backendurl, switchview, setSwitchview }) => {
     const commonOptions = useMemo(() => ({
         responsive: true,
         maintainAspectRatio: false,
-        animation: false,
+        animation: {
+            duration: 900,
+            easing: "easeOutQuart"
+        },
+        interaction: {
+            mode: "index",
+            intersect: false
+        },
         plugins: {
             legend: {
                 display: false
             },
             tooltip: {
-                enabled: true
+                enabled: true,
+                backgroundColor: "rgba(20, 20, 43, 0.92)",
+                padding: 12,
+                cornerRadius: 12,
+                titleFont: { family: FONT_FAMILY, weight: "700" },
+                bodyFont: { family: FONT_FAMILY },
+                displayColors: false
             }
         },
         layout: {
@@ -152,56 +194,82 @@ const Attendancechart = ({ backendurl, switchview, setSwitchview }) => {
                     autoSkip: true,
                     maxRotation: isMobile ? 90 : 45,
                     minRotation: isMobile ? 45 : 0,
+                    color: "#8a8ca8",
                     font: {
-                        size: isMobile ? 10 : 12
+                        family: FONT_FAMILY,
+                        size: isMobile ? 10 : 12,
+                        weight: "600"
                     }
                 },
                 grid: {
+                    display: false
+                },
+                border: {
                     display: false
                 }
             },
             y: {
                 beginAtZero: true,
                 ticks: {
+                    color: "#8a8ca8",
                     font: {
+                        family: FONT_FAMILY,
                         size: isMobile ? 10 : 12
                     }
+                },
+                grid: {
+                    color: "rgba(138, 140, 168, 0.15)"
+                },
+                border: {
+                    display: false
                 },
                 title: {
                     display: true,
                     text: "Seconds",
+                    color: "#8a8ca8",
                     font: {
-                        size: isMobile ? 10 : 12
+                        family: FONT_FAMILY,
+                        size: isMobile ? 10 : 12,
+                        weight: "700"
                     }
                 }
             }
         }
     }), [isMobile]);
-    if (switchview) {
-        return (
-            <div className="attendance-chart-panel">
-                <h4 className="text-center attendance-chart-title">週間滞在時間</h4>
-                <div className="attendance-chart-wrapper">
-                    <Bar
-                        data={weeklyChartData}
-                        options={commonOptions}
-                    />
-                </div>
-            </div>
-        );
-    } else {
-        return (
-            <div className="attendance-chart-panel">
-                <h4 className="text-center attendance-chart-title">{username} の在室時間推移</h4>
-                <div className="attendance-chart-wrapper">
-                    <Line
-                        data={historyChartData}
-                        options={commonOptions}
-                    />
-                </div>
-            </div>
-        );
-    }
+    // 週間グラフ（左）⇄ 推移グラフ（右）をスライドで切り替える
+    const direction = switchview ? -1 : 1;
+
+    return (
+        <div className="chart-stage">
+            <AnimatePresence mode="popLayout" initial={false} custom={direction}>
+                <motion.div
+                    key={switchview ? "weekly" : "history"}
+                    className="attendance-chart-panel"
+                    custom={direction}
+                    variants={slideVariants}
+                    initial="initial"
+                    animate="animate"
+                    exit="exit"
+                >
+                    {switchview ? (
+                        <>
+                            <h4 className="chart-panel__title">週間滞在時間</h4>
+                            <div className="chart-wrap">
+                                <Bar data={weeklyChartData} options={commonOptions} />
+                            </div>
+                        </>
+                    ) : (
+                        <>
+                            <h4 className="chart-panel__title">{username} の在室時間推移</h4>
+                            <div className="chart-wrap">
+                                <Line data={historyChartData} options={commonOptions} />
+                            </div>
+                        </>
+                    )}
+                </motion.div>
+            </AnimatePresence>
+        </div>
+    );
 };
 
 export default Attendancechart;

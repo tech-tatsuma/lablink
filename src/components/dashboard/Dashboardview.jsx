@@ -1,67 +1,105 @@
 // ホーム画面の内容の定義
-import React, {useState} from "react";
+import React, { useState } from "react";
+import axios from "axios";
+import { AnimatePresence, motion } from "motion/react";
+import { LuPower, LuClock, LuChartColumn, LuChartLine } from "react-icons/lu";
 import Members from './Members.jsx';
-import { useNavigate } from "react-router-dom";
 import Attendancechart from "./Attendancechart.jsx";
+import { Segment } from "../ui/Form";
+import { stagger, fadeUp } from "../ui/motion";
+import { toast } from "../ui/toast";
 
 const Dashboardview = ({ user_id, baseurl }) => {
     // 掲示板内の表示を切り替えるスイッチの状態を管理する変数
     const [switchview, setswitchview] = useState(true);
-    // ルーティング用のフック
-    const navigate = useNavigate();
-    // 掲示板内の表示を切り替える関数
-    const toggleswitchview = () => {
-        if (switchview === true) {
-            setswitchview(false);
-        } else {
-            setswitchview(true);
-        }
-    };
-    // 研究室の在室状況を切り替える関数
-    const switchatoffice = () => {
-        navigate('/atofficechange')
-    }
-    return (
-        <>
-            <div className="container-fluid">
+    // 在室状況を切り替えた後に一覧・グラフを再取得するためのキー
+    const [refreshKey, setRefreshKey] = useState(0);
+    const [switching, setSwitching] = useState(false);
+    const [ripple, setRipple] = useState(0);
 
-                {/* ページのヘッダー */}
-                <div className="d-sm-flex align-items-center justify-content-between mb-4">
-                    <h1 className="h3 mb-0 text-gray-800">LABLINK</h1>
-                </div>
+    // 研究室の在室状況を切り替える関数
+    const switchatoffice = async () => {
+        if (switching) return;
+        setRipple((r) => r + 1);
+        setSwitching(true);
+        const userid = localStorage.getItem('T-lab_userid') || "";
+        try {
+            const response = await axios.post(`${baseurl}/user/atoffice_switch`, {
+                user_id: userid
+            });
+            console.log(response.data);
+            setRefreshKey((k) => k + 1);
+        } catch (error) {
+            console.error(error);
+            toast("status switch に失敗しました", "error");
+        }
+        setSwitching(false);
+    };
+
+    return (
+        <motion.div className="view" variants={stagger} initial="hidden" animate="show">
+            {/* ページのヘッダー */}
+            <motion.div variants={fadeUp} className="page-head">
+                <h1 className="page-title">LABLINK</h1>
 
                 {/* 在室を切り替えるスイッチ */}
-                <div className="row">
-                    <div className="card-body">
-                        <button className="btn btn-primary btn-icon-split" onClick={switchatoffice}>
-                            <span className="text">status switch</span>
-                        </button>
-                    </div>
+                <motion.button
+                    type="button"
+                    className="status-btn"
+                    onClick={switchatoffice}
+                    whileHover={{ y: -2, scale: 1.02 }}
+                    whileTap={{ scale: 0.94 }}
+                    disabled={switching}
+                >
+                    <AnimatePresence>
+                        <motion.span
+                            key={ripple}
+                            className="status-btn__ripple"
+                            initial={{ scale: 0, opacity: ripple ? 1 : 0 }}
+                            animate={{ scale: 2.5, opacity: 0 }}
+                            transition={{ duration: 0.7 }}
+                        />
+                    </AnimatePresence>
+                    <motion.span
+                        className="status-btn__icon"
+                        animate={switching ? { rotate: 360 } : { rotate: 0 }}
+                        transition={switching ? { duration: 0.8, repeat: Infinity, ease: "linear" } : { duration: 0.3 }}
+                    >
+                        <LuPower />
+                    </motion.span>
+                    <span className="text">status switch</span>
+                </motion.button>
+            </motion.div>
 
-                    {/* 研究室内のメンバーのリスト表示部分 */}
-                    <div className="col-lg-6 mb-4">
-                        <Members baseurl={baseurl} />
-                    </div>
+            <div className="grid grid--2" style={{ alignItems: "start" }}>
+                {/* 研究室内のメンバーのリスト表示部分 */}
+                <motion.div variants={fadeUp}>
+                    <Members baseurl={baseurl} refreshKey={refreshKey} />
+                </motion.div>
 
-                    <div className="col-lg-6 mb-4">
-                        {/* 掲示板の表示部分 */}
-                        <div className="card shadow mb-4">
-                            <div className="card-header py-3">
-                                <h6 className="m-0 font-weight-bold text-primary font-japanese">在室時間</h6>
-                                <div className="text-right">
-                                    <button type="button" className="btn btn-primary font-japanese" onClick={toggleswitchview}>switch</button>
-                                </div>
-                            </div>
-                            <div className="card-body attendance-card-body">
-                                <div className="chart-area scroll attendance-chart-area">
-                                    <Attendancechart backendurl={baseurl} switchview={switchview} setSwitchview={setswitchview} />
-                                </div>
-                            </div>
-                        </div>
+                {/* 掲示板の表示部分 */}
+                <motion.div variants={fadeUp} className="card">
+                    <div className="card__header">
+                        <h6 className="card__title">
+                            <span className="card__title-icon"><LuClock /></span>
+                            在室時間
+                        </h6>
+                        <Segment
+                            id="attendance-chart"
+                            value={switchview}
+                            onChange={setswitchview}
+                            options={[
+                                { value: true, label: "週間滞在時間", icon: LuChartColumn },
+                                { value: false, label: "在室時間推移", icon: LuChartLine },
+                            ]}
+                        />
                     </div>
-                </div>
+                    <div className="card__body">
+                        <Attendancechart backendurl={baseurl} switchview={switchview} setSwitchview={setswitchview} refreshKey={refreshKey} />
+                    </div>
+                </motion.div>
             </div>
-        </>
+        </motion.div>
     );
 };
 

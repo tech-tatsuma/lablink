@@ -1,7 +1,14 @@
 import React from "react";
-import './css/Equipmentdetailview.css';
 import axios from 'axios';
 import { useState, useEffect } from 'react';
+import { motion } from "motion/react";
+import { LuArrowLeft, LuCheck, LuTrash2 } from "react-icons/lu";
+import { Button } from "../ui/Form";
+import { stagger, fadeUp } from "../ui/motion";
+import { yen } from "../ui/format";
+
+// "2025-04-01T12:34:56.789" のような日時文字列を読みやすくする
+const formatDate = (value) => (typeof value === "string" ? value.replace("T", " ").replace(/\.\d+.*$/, "") : value);
 
 // 備品の詳細を表示するコンポーネント
 const Equipmentdetailview = ({ baseurl, isdetailValue, setisdetailvalue, setdetailevalue, detailvalue }) => {
@@ -58,53 +65,38 @@ const Equipmentdetailview = ({ baseurl, isdetailValue, setisdetailvalue, setdeta
         getusername();
     }, [])
 
+    const rows = [
+        ["name", detailvalue['name']],
+        ["price", yen(detailvalue['price'])],
+        ["buyer", username],
+        ["bought_date", formatDate(detailvalue['bought_date'])],
+    ];
+
     return (
-        <>
-            <table className='font-japanese'>
-                <tbody>
-                    <tr>
-                        <td>name</td>
-                        <td>{detailvalue['name']}</td>
-                    </tr>
-                    <tr>
-                        <td>price</td>
-                        <td>{detailvalue['price']}</td>
-                    </tr>
-                    <tr>
-                        <td>buyer</td>
-                        <td>{username}</td>
-                    </tr>
-                    <tr>
-                        <td>bought_date</td>
-                        <td>{detailvalue['bought_date']}</td>
-                    </tr>
-                </tbody>
-            </table>
-            <div className="card-body">
-                <button className="btn btn-primary btn-icon-split" onClick={switchisdetailValue}>
-                    <span className="icon text-white-50">
-                        <i className="fas fa-solid fa-list"></i>
-                    </span>
+        <motion.div className="jp" variants={stagger} initial="hidden" animate="show">
+            <dl className="detail-list">
+                {rows.map(([label, value]) => (
+                    <motion.div key={label} className="detail-item" variants={fadeUp}>
+                        <dt>{label}</dt>
+                        <dd>{value}</dd>
+                    </motion.div>
+                ))}
+            </dl>
+            <motion.div className="action-row" variants={fadeUp}>
+                <Button variant="ghost" onClick={switchisdetailValue}>
+                    <LuArrowLeft />
                     <span className="text">リストに戻る</span>
-                </button>
-            </div>
-            <div className="card-body">
-                <button className="btn btn-success btn-icon-split" onClick={finishequipment}>
-                    <span className="icon text-white-50">
-                        <i className="fas fa-check"></i>
-                    </span>
+                </Button>
+                <Button variant="success" onClick={finishequipment}>
+                    <LuCheck />
                     <span className="text">備品使い切り</span>
-                </button>
-            </div>
-            <div className="card-body">
-                <button className="btn btn-danger btn-icon-split" onClick={deletedata}>
-                    <span className="icon text-white-50">
-                        <i className="fas fa-trash"></i>
-                    </span>
+                </Button>
+                <Button variant="danger" onClick={deletedata}>
+                    <LuTrash2 />
                     <span className="text">削除</span>
-                </button>
-            </div>
-        </>
+                </Button>
+            </motion.div>
+        </motion.div>
     );
 };
 

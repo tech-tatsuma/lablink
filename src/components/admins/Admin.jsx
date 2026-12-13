@@ -2,6 +2,11 @@ import React from "react";
 import axios from 'axios';
 import MembersinAdmin from "./MembersinAdmin";
 import { useState, useEffect } from 'react';
+import { AnimatePresence, motion } from "motion/react";
+import { LuWrench, LuUser, LuCoins, LuHash, LuTrash2, LuRefreshCw, LuTriangleAlert } from "react-icons/lu";
+import { Field, Input, Button, Toggle } from "../ui/Form";
+import { stagger, fadeUp, slideVariants } from "../ui/motion";
+import { toast } from "../ui/toast";
 
 // 管理者ページ
 const Admin = ({ baseurl }) => {
@@ -43,10 +48,10 @@ const Admin = ({ baseurl }) => {
 
             await axios.post(`${baseurl}/user/update_user_payid`, payload);
             setUpdate(prev => !prev);
-            alert("更新が完了しました");
+            toast("更新が完了しました", "success");
         } catch (error) {
             console.error("更新エラー:", error);
-            alert("更新中にエラーが発生しました");
+            toast("更新中にエラーが発生しました", "error");
         }
         setIsLoading(false);
     };
@@ -55,24 +60,24 @@ const Admin = ({ baseurl }) => {
         if (window.confirm("本当にこの部屋を削除しますか？この操作は元に戻せません。")) {
             try {
                 await axios.delete(`${baseurl}/room/${roomname}`);
-                alert("部屋が削除されました。");
+                toast("部屋が削除されました。", "success");
                 // 必要ならリダイレクト処理など
             } catch (error) {
                 console.error("削除エラー:", error);
-                alert("部屋の削除に失敗しました。");
+                toast("部屋の削除に失敗しました。", "error");
             }
         }
     };
     const handleUserDelete = async () => {
         if (!selectedUserId) {
-            alert("削除するユーザーを選択してください。");
+            toast("削除するユーザーを選択してください。", "error");
             return;
         }
     
         if (window.confirm("本当にこのユーザーを削除しますか？")) {
             try {
                 await axios.delete(`${baseurl}/user/${selectedUserId}`);
-                alert("ユーザーが削除されました。");
+                toast("ユーザーが削除されました。", "success");
                 setUpdate(prev => !prev); // 更新をトリガー
                 setSelectedUserId("");
                 setUserName("");
@@ -81,143 +86,145 @@ const Admin = ({ baseurl }) => {
                 setIsAdmin(false);
             } catch (error) {
                 console.error("ユーザー削除エラー:", error);
-                alert("ユーザーの削除に失敗しました。");
+                toast("ユーザーの削除に失敗しました。", "error");
             }
         }
     };
     
 
-    if (isLoading) {
-        return <div style={{ backgroundColor: 'white', height: '100vh', width: '100vw' }} />;
-    }
     return (
-        <>
-            <div className="container-fluid">
+        <motion.div className="view" variants={stagger} initial="hidden" animate="show">
+            {/* Page Heading */}
+            <motion.div variants={fadeUp} className="page-head">
+                <h1 className="page-title">Dashboard</h1>
+            </motion.div>
 
-                {/* <!-- Page Heading --> */}
-                <div className="d-sm-flex align-items-center justify-content-between mb-4">
-                    <h1 className="h3 mb-0 text-gray-800">Dashboard</h1>
-                </div>
+            <div className="grid grid--2" style={{ alignItems: "start" }}>
+                <motion.div variants={fadeUp}>
+                    <MembersinAdmin baseurl={baseurl} update={update} setUpdate={setUpdate} />
+                </motion.div>
 
-                {/* <!-- Content Row --> */}
-                <div className="row">
-                    {/* <!-- Content Column --> */}
-                    <div className="col-lg-6 mb-4">
-                        <MembersinAdmin baseurl={baseurl} update={update} setUpdate={setUpdate} />
+                <motion.div variants={fadeUp} className="card" style={{ overflow: "hidden" }}>
+                    <div className="card__header">
+                        <h6 className="card__title">
+                            <span className="card__title-icon"><LuWrench /></span>
+                            管理者設定フォーム
+                        </h6>
+                        <Toggle
+                            id="deleteModeSwitch"
+                            checked={isDeleteMode}
+                            onChange={() => setIsDeleteMode(!isDeleteMode)}
+                            label="スーパーユーザーモード"
+                            danger
+                        />
                     </div>
-                    {/* <!-- Content Column --> */}
-                    <div className="col-lg-6 mb-4">
-                        <div className="card shadow mb-4">
-                            <div className="card-header py-3">
-                                <h6 className="m-0 font-weight-bold text-primary">管理者設定フォーム</h6>
-                                <div className="form-check form-switch">
-                                    <input
-                                        className="form-check-input"
-                                        type="checkbox"
-                                        id="deleteModeSwitch"
-                                        checked={isDeleteMode}
-                                        onChange={() => setIsDeleteMode(!isDeleteMode)}
-                                    />
-                                    <label className="form-check-label" htmlFor="deleteModeSwitch">スーパーユーザーモード</label>
-                                </div>
-                            </div>
-                            <div className="card-body">
+                    <div className="card__body slide-stage">
+                        <AnimatePresence mode="popLayout" initial={false} custom={isDeleteMode ? 1 : -1}>
                             {isDeleteMode ? (
-                                    <button className="btn btn-danger" onClick={handleRoomDelete}>
-                                        部屋を削除
-                                    </button>
-                                ) : (
-                                    <form onSubmit={handleSubmit}>
-                                        <div className="form-group mb-3">
-                                            <label>ユーザーを選択</label>
-                                            <select
-                                                className="form-control"
-                                                value={selectedUserId}
-                                                onChange={(e) => {
-                                                    const selectedId = e.target.value;
-                                                    setSelectedUserId(selectedId);
-                                                    const selectedUser = users.find(u => u.id.toString() === selectedId);
-                                                    if (selectedUser) {
-                                                        setUserName(selectedUser.name || "");
-                                                        setIsAdmin(selectedUser.is_admin || false);
-                                                    } else {
-                                                        setUserName("");
-                                                        setIsAdmin(false);
-                                                    }
-                                                }}
-                                                required
-                                            >
-                                                <option value="">-- ユーザーを選択 --</option>
-                                                {users.map(user => (
-                                                    <option key={user.id} value={user.id}>
-                                                        {user.name}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </div>
-                                        <div className="form-group mb-3">
-                                            <label>ユーザー名（空欄で変更なし）</label>
-                                            <input
-                                                type="text"
-                                                className="form-control"
-                                                value={userName}
-                                                onChange={(e) => setUserName(e.target.value)}
-                                                placeholder="例: 山田太郎"
-                                            />
-                                        </div>
-
-                                        <div className="form-group mb-3">
-                                            <label>支払い金額（空欄で変更なし）</label>
-                                            <input
-                                                type="number"
-                                                className="form-control"
-                                                value={paymentAmount}
-                                                onChange={(e) => setPaymentAmount(e.target.value)}
-                                                placeholder="例: 1000"
-                                            />
-                                        </div>
-
-                                        <div className="form-group mb-5">
-                                            <label>部屋内の新しいユーザー番号（空欄で変更なし）</label>
-                                            <input
-                                                type="number"
-                                                className="form-control"
-                                                value={newRoomNumber}
-                                                onChange={(e) => setNewRoomNumber(e.target.value)}
-                                                placeholder="例: 5"
-                                            />
-                                        </div>
-
-                                        <div className="form-group form-check mb-4">
+                                <motion.div key="danger" custom={1} variants={slideVariants} initial="initial" animate="animate" exit="exit">
+                                    <div className="danger-zone">
+                                        <LuTriangleAlert style={{ fontSize: "1.6rem", color: "var(--danger)" }} />
+                                        <Button variant="danger" onClick={handleRoomDelete}>
+                                            <LuTrash2 />
+                                            部屋を削除
+                                        </Button>
+                                    </div>
+                                </motion.div>
+                            ) : (
+                                <motion.form key="form" onSubmit={handleSubmit} custom={-1} variants={slideVariants} initial="initial" animate="animate" exit="exit">
+                                    <Field label="ユーザーを選択" htmlFor="adminUserSelect">
+                                        <select
+                                            id="adminUserSelect"
+                                            className="select"
+                                            value={selectedUserId}
+                                            onChange={(e) => {
+                                                const selectedId = e.target.value;
+                                                setSelectedUserId(selectedId);
+                                                const selectedUser = users.find(u => u.id.toString() === selectedId);
+                                                if (selectedUser) {
+                                                    setUserName(selectedUser.name || "");
+                                                    setIsAdmin(selectedUser.is_admin || false);
+                                                } else {
+                                                    setUserName("");
+                                                    setIsAdmin(false);
+                                                }
+                                            }}
+                                            required
+                                        >
+                                            <option value="">-- ユーザーを選択 --</option>
+                                            {users.map(user => (
+                                                <option key={user.id} value={user.id}>
+                                                    {user.name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </Field>
+                                    <Field label="ユーザー名（空欄で変更なし）" htmlFor="adminUserName">
+                                        <Input
+                                            icon={LuUser}
+                                            id="adminUserName"
+                                            value={userName}
+                                            onChange={(e) => setUserName(e.target.value)}
+                                            placeholder="例: 山田太郎"
+                                        />
+                                    </Field>
+                                    <Field label="支払い金額（空欄で変更なし）" htmlFor="adminPayment">
+                                        <Input
+                                            icon={LuCoins}
+                                            type="number"
+                                            inputMode="numeric"
+                                            id="adminPayment"
+                                            value={paymentAmount}
+                                            onChange={(e) => setPaymentAmount(e.target.value)}
+                                            placeholder="例: 1000"
+                                        />
+                                    </Field>
+                                    <Field label="部屋内の新しいユーザー番号（空欄で変更なし）" htmlFor="adminRoomNumber">
+                                        <Input
+                                            icon={LuHash}
+                                            type="number"
+                                            inputMode="numeric"
+                                            id="adminRoomNumber"
+                                            value={newRoomNumber}
+                                            onChange={(e) => setNewRoomNumber(e.target.value)}
+                                            placeholder="例: 5"
+                                        />
+                                    </Field>
+                                    <Field>
+                                        <label className="check" htmlFor="isAdminCheck">
                                             <input
                                                 type="checkbox"
-                                                className="form-check-input"
                                                 id="isAdminCheck"
                                                 checked={isAdmin}
                                                 onChange={(e) => setIsAdmin(e.target.checked)}
                                             />
-                                            <label className="form-check-label" htmlFor="isAdminCheck">管理者権限を付与</label>
-                                        </div>
-
-                                        <div className="mb-2">
-                                            <button type="submit" className="btn btn-primary w-30">
-                                                更新
-                                            </button>
-                                        </div>
-                                        <div>
-                                            <button type="button" className="btn btn-outline-danger w-30" onClick={handleUserDelete}>
-                                                削除
-                                            </button>
-                                        </div>
-
-                                    </form>
-                                )}
-                            </div>
-                        </div>
+                                            管理者権限を付与
+                                        </label>
+                                    </Field>
+                                    <div className="action-row">
+                                        <Button type="submit" loading={isLoading}>
+                                            <LuRefreshCw />
+                                            更新
+                                        </Button>
+                                        <Button type="button" variant="outline-danger" onClick={handleUserDelete}>
+                                            <LuTrash2 />
+                                            削除
+                                        </Button>
+                                    </div>
+                                </motion.form>
+                            )}
+                        </AnimatePresence>
+                        <AnimatePresence>
+                            {isLoading && (
+                                <motion.div className="loading-overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                                    <span className="spinner" />
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
                     </div>
-                </div>
+                </motion.div>
             </div>
-        </>
+        </motion.div>
     );
 }
 
